@@ -104,7 +104,7 @@ impl Board {
                     (to_square.usize() as i16) + opponent_pawn_direction as i16;
                 let opponent_pawn_square = Square::from(opponent_pawn_square as usize);
                 self.remove_piece(Pieces::PAWN, opponent, opponent_pawn_square);
-                self.set_enpassant(to_square);
+                // self.set_enpassant(to_square);
             }
 
             if is_double_pawn_push {
@@ -394,6 +394,31 @@ mod tests {
             .get_last()
             .expect("history should have an entry");
         assert_eq!(prev_state.captured_piece, Some(Pieces::PAWN));
+    }
+
+    #[test]
+    fn enpassant_capture_clears_enpassant_square() {
+        // 1. e4 e6 2. e5 d5 3. exd6 e.p.
+        // The ep square describes a capture playable on the *current* ply, so
+        // once the capture is made it must not linger for the next position.
+        let mut board = start_pos();
+        board.make(Move::new(
+            Square::E2,
+            Square::E4,
+            MoveFlag::DoublePawnPush as u8,
+        ));
+        board.make(Move::new(Square::E7, Square::E6, MoveFlag::Quiet as u8));
+        board.make(Move::new(Square::E4, Square::E5, MoveFlag::Quiet as u8));
+        board.make(Move::new(
+            Square::D7,
+            Square::D5,
+            MoveFlag::DoublePawnPush as u8,
+        ));
+        assert_eq!(board.game_state.enpassant, Some(Square::D6));
+
+        board.make(Move::new(Square::E5, Square::D6, MoveFlag::EpCapture as u8));
+
+        assert_eq!(board.game_state.enpassant, None);
     }
 
     #[test]
