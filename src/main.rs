@@ -70,7 +70,7 @@ fn empty_board() -> Board {
 
 fn start_pos() -> Board {
     let mut board = empty_board();
-    board.fen_setup(None).unwrap();
+    board.from_fen(None).unwrap();
     board
 }
 
@@ -102,7 +102,7 @@ fn print_board_state(label: &str, board: &Board) {
 
 fn main() -> Result<(), MovementDataInitError> {
     let mut board = empty_board();
-    board.fen_setup(None);
+    board.from_fen(None);
     board.init();
     print_board_state("starting position", &board);
 

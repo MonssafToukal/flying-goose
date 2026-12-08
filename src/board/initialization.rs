@@ -6,7 +6,7 @@ use crate::board::{
     types::{Pieces, Side},
     zobrist::{Zobrist, ZobristKey},
 };
-use crate::types::{BitBoard, EMPTY_BITBOARD, NumOf};
+use crate::types::{BitBoard, EMPTY_BITBOARD, NumOf, SQUARE_MASKS};
 
 use super::types::{BySide, BySquare, Square};
 
@@ -79,7 +79,7 @@ impl Board {
     }
 
     // TODO: write this method without relying on cloning the board
-    pub fn fen_setup(&mut self, fen: Option<&str>) -> Result<(), FenError> {
+    pub fn from_fen(&mut self, fen: Option<&str>) -> Result<(), FenError> {
         // Step 1. Split the FEN string into 6 parts that we need to parse.
         let fen_parts = fen_split_string(fen)?;
         // expensive operation, should probably do something else here
@@ -92,5 +92,21 @@ impl Board {
 
         self.init();
         Ok(())
+    }
+
+    /*
+     * algorithm:
+     * iterate over the squares count empty square until a piece is reached
+     * match according the piece found with a char
+        */
+    pub fn to_fen(&self) -> String {
+        todo!()
+        // let mut fen_string: String = String::new();
+        // let all_black_pieces = self.bb_sides[Side::Black];
+        // let all_white_pieces = self.bb_sides[Side::White];
+        // let mut continuous_empty_squares = 0;
+        // for (square_idx, piece) in self.piece_list.into_iter().enumerate() {
+        //     if piece == Piece::N
+        // }
     }
 }

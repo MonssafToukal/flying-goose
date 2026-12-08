@@ -1,6 +1,5 @@
 use std::{
-    fmt::Display,
-    ops::{Index, IndexMut},
+    array, fmt::Display, ops::{Index, IndexMut},
 };
 
 use crate::types::NumOf;
@@ -138,6 +137,14 @@ impl<T> IndexMut<Square> for BySquare<T> {
     }
 }
 
+impl<T> IntoIterator for BySquare<T> {
+    type Item = T;
+    type IntoIter = array::IntoIter<Self::Item, {NumOf::SQUARES}>;
+    fn into_iter(self) -> Self::IntoIter {
+        self.0.into_iter()
+    }
+}
+
 // TODO: convert into an enum at some point
 #[derive(Debug, PartialEq)]
 pub struct Pieces;
@@ -175,6 +182,14 @@ impl<T> IndexMut<Side> for BySide<T> {
     #[inline(always)]
     fn index_mut(&mut self, index: Side) -> &mut Self::Output {
         &mut self.0[index as usize]
+    }
+}
+
+impl<T> IntoIterator for BySide<T> {
+    type Item = T;
+    type IntoIter = array::IntoIter<Self::Item, {NumOf::SIDES}>;
+    fn into_iter(self) -> Self::IntoIter {
+        self.0.into_iter()
     }
 }
 

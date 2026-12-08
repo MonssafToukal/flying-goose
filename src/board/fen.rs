@@ -76,7 +76,6 @@ pub fn fen_split_string(fen_str: Option<&str>) -> Result<Vec<String>, FenError> 
     Ok(fen_parts)
 }
 
-// TODO: Write unit test for this
 pub fn fen_parse_pieces(board: &mut Board, part: &str) -> Result<(), FenError> {
     let fen_files: Vec<String> = part.split(SLASH).map(String::from).collect();
     if fen_files.len() != NumOf::RANKS {

@@ -308,13 +308,13 @@ mod tests {
 
     fn board_from_fen(fen: &str) -> Board {
         let mut board = empty_board();
-        board.fen_setup(Some(fen)).unwrap();
+        board.from_fen(Some(fen)).unwrap();
         board
     }
 
     fn start_pos() -> Board {
         let mut board = empty_board();
-        board.fen_setup(None).unwrap();
+        board.from_fen(None).unwrap();
         board
     }
 
