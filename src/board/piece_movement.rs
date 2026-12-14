@@ -7,7 +7,7 @@ use crate::{
 };
 use std::fmt::Display;
 
-use super::types::{BySquare, CastlingRight, Pieces, Side};
+use super::types::{BySquare, CastlingRight, Side};
 
 const CASTLING_PERMISSIONS: BySquare<u8> = get_castling_permissions();
 
@@ -45,8 +45,10 @@ impl Board {
         //Decomposing the information from Move bitset:
         let from_square: Square = chess_move.from_square();
         let to_square: Square = chess_move.dest_square();
-        let moved_piece: Piece = self.piece_list[from_square];
-        let captured: Piece = self.piece_list[to_square];
+        let Some(moved_piece) = self.piece_list[from_square] else {
+            unreachable!("moved piece cannot be None")
+        };
+        let captured: Option<Piece> = self.piece_list[to_square];
         // TODO: handle this better than with unwrap
         let move_flags = chess_move.flags().unwrap();
 
@@ -55,7 +57,7 @@ impl Board {
 
         let is_castling = move_flags.is_castling();
         let is_captured = move_flags.is_capture();
-        let is_promotion = move_flags.is_promotion();
+        // let is_promotion = move_flags.is_promotion();
         let is_enpassant = move_flags.is_enpassant();
         let is_double_pawn_push = move_flags.is_double_pawn_push();
 
@@ -67,27 +69,20 @@ impl Board {
         self.game_state.half_move_clock += 1;
         // Saving captured piece if any in the old game_state
         if is_captured && !is_enpassant {
-            prev_game_state.captured_piece = Some(captured);
+            prev_game_state.captured_piece = captured;
             self.game_state.half_move_clock = 0;
+            let Some(captured) = captured else {
+                unreachable!("captured piece cannot be None when capture flag is up")
+            };
             self.remove_piece(captured, opponent, to_square);
         }
 
         // Clear enpassant square first
         self.clear_enpassant();
 
-        if moved_piece == Pieces::PAWN {
+        if moved_piece == Piece::Pawn {
             self.remove_piece(moved_piece, current_player, from_square);
-            let piece_to_put: Piece = match move_flags {
-                MoveFlag::KnightPromotion => Pieces::KNIGHT,
-                MoveFlag::BishopPromotion => Pieces::BISHOP,
-                MoveFlag::RookPromotion => Pieces::ROOK,
-                MoveFlag::QueenPromotion => Pieces::QUEEN,
-                MoveFlag::KnightCapturePromotion => Pieces::KNIGHT,
-                MoveFlag::BishopCapturePromotion => Pieces::BISHOP,
-                MoveFlag::RookCapturePromotion => Pieces::ROOK,
-                MoveFlag::QueenCapturePromotion => Pieces::QUEEN,
-                _ => Pieces::PAWN,
-            };
+            let piece_to_put: Piece = move_flags.promotion_piece().unwrap_or(Piece::Pawn);
             self.put_piece(piece_to_put, current_player, to_square);
             self.game_state.half_move_clock = 0;
 
@@ -98,12 +93,12 @@ impl Board {
                 2. from this offset, calculate the square position of the pawn that was captured en passant
                 3. remove it
                  */
-                prev_game_state.captured_piece = Some(Pieces::PAWN);
+                prev_game_state.captured_piece = Some(Piece::Pawn);
                 let opponent_pawn_direction = Board::get_pawn_direction(opponent);
                 let opponent_pawn_square =
                     (to_square.usize() as i16) + opponent_pawn_direction as i16;
                 let opponent_pawn_square = Square::from(opponent_pawn_square as usize);
-                self.remove_piece(Pieces::PAWN, opponent, opponent_pawn_square);
+                self.remove_piece(Piece::Pawn, opponent, opponent_pawn_square);
                 // self.set_enpassant(to_square);
             }
 
@@ -126,10 +121,10 @@ impl Board {
 
         if is_castling {
             match to_square {
-                Square::G1 => self.move_piece(Pieces::ROOK, current_player, Square::H1, Square::F1),
-                Square::C1 => self.move_piece(Pieces::ROOK, current_player, Square::A1, Square::D1),
-                Square::G8 => self.move_piece(Pieces::ROOK, current_player, Square::H8, Square::F8),
-                Square::C8 => self.move_piece(Pieces::ROOK, current_player, Square::A8, Square::D8),
+                Square::G1 => self.move_piece(Piece::Rook, current_player, Square::H1, Square::F1),
+                Square::C1 => self.move_piece(Piece::Rook, current_player, Square::A1, Square::D1),
+                Square::G8 => self.move_piece(Piece::Rook, current_player, Square::H8, Square::F8),
+                Square::C8 => self.move_piece(Piece::Rook, current_player, Square::A8, Square::D8),
                 _ => panic!(
                     "error in make: moving rook during castling matched an impossible square {:?}",
                     to_square
@@ -269,6 +264,20 @@ impl MoveFlag {
             _ => false,
         }
     }
+
+    fn promotion_piece(&self) -> Option<Piece> {
+        match self {
+            MoveFlag::KnightPromotion => Some(Piece::Knight),
+            MoveFlag::BishopPromotion => Some(Piece::Bishop),
+            MoveFlag::RookPromotion => Some(Piece::Rook),
+            MoveFlag::QueenPromotion => Some(Piece::Queen),
+            MoveFlag::KnightCapturePromotion => Some(Piece::Knight),
+            MoveFlag::BishopCapturePromotion => Some(Piece::Bishop),
+            MoveFlag::RookCapturePromotion => Some(Piece::Rook),
+            MoveFlag::QueenCapturePromotion => Some(Piece::Queen),
+            _ => None
+        }
+    }
 }
 
 #[derive(Debug)]
@@ -291,15 +300,15 @@ mod tests {
     use super::*;
     use crate::board::history::GameHistory;
     use crate::board::state::GameState;
-    use crate::board::types::{BySide, BySquare, CastlingRight};
+    use crate::board::types::{ByPiece, BySide, BySquare, CastlingRight};
     use crate::board::zobrist::Zobrist;
     use crate::types::EMPTY_BITBOARD;
 
     fn empty_board() -> Board {
         Board {
-            bb_pieces: BySide::new([EMPTY_BITBOARD; NumOf::PIECE_TYPES]),
+            bb_pieces: BySide::new(ByPiece::new(EMPTY_BITBOARD)),
             bb_sides: BySide::new(EMPTY_BITBOARD),
-            piece_list: BySquare::new(Pieces::NONE),
+            piece_list: BySquare::new(None),
             game_state: GameState::new(),
             history: GameHistory::new(),
             zobrist_hashmap: Zobrist::new(None),
@@ -325,8 +334,8 @@ mod tests {
 
         board.make(mv);
 
-        assert_eq!(board.piece_list[Square::E2], Pieces::NONE);
-        assert_eq!(board.piece_list[Square::E3], Pieces::PAWN);
+        assert_eq!(board.piece_list[Square::E2], None);
+        assert_eq!(board.piece_list[Square::E3], Some(Piece::Pawn));
         assert_eq!(board.game_state.active_color, Side::Black);
         assert_eq!(board.game_state.half_move_clock, 0);
         assert_eq!(board.game_state.enpassant, None);
@@ -339,8 +348,8 @@ mod tests {
 
         board.make(mv);
 
-        assert_eq!(board.piece_list[Square::E2], Pieces::NONE);
-        assert_eq!(board.piece_list[Square::E4], Pieces::PAWN);
+        assert_eq!(board.piece_list[Square::E2], None);
+        assert_eq!(board.piece_list[Square::E4], Some(Piece::Pawn));
         // White just moved, so the ep-capturable square is behind the pawn: e3.
         assert_eq!(board.game_state.enpassant, Some(Square::E3));
     }
@@ -383,17 +392,17 @@ mod tests {
         board.make(Move::new(Square::E5, Square::D6, MoveFlag::EpCapture as u8));
 
         // Capturing pawn now on d6, black pawn that was on d5 is gone.
-        assert_eq!(board.piece_list[Square::D6], Pieces::PAWN);
-        assert_eq!(board.piece_list[Square::D5], Pieces::NONE);
-        assert_eq!(board.piece_list[Square::E5], Pieces::NONE);
+        assert_eq!(board.piece_list[Square::D6], Some(Piece::Pawn));
+        assert_eq!(board.piece_list[Square::D5], None);
+        assert_eq!(board.piece_list[Square::E5], None);
         // The captured piece recorded for unmake/history should be a pawn,
-        // not Pieces::NONE (there is nothing sitting on the destination
+        // not None (there is nothing sitting on the destination
         // square d6 before an en-passant capture).
         let prev_state = board
             .history
             .get_last()
             .expect("history should have an entry");
-        assert_eq!(prev_state.captured_piece, Some(Pieces::PAWN));
+        assert_eq!(prev_state.captured_piece, Some(Piece::Pawn));
     }
 
     #[test]
@@ -438,14 +447,14 @@ mod tests {
         board.make(Move::new(Square::D4, Square::E3, MoveFlag::EpCapture as u8));
 
         // Capturing pawn now on e3, white pawn that was on e4 is gone.
-        assert_eq!(board.piece_list[Square::E3], Pieces::PAWN);
-        assert_eq!(board.piece_list[Square::D4], Pieces::NONE);
-        assert_eq!(board.piece_list[Square::E4], Pieces::NONE);
+        assert_eq!(board.piece_list[Square::E3], Some(Piece::Pawn));
+        assert_eq!(board.piece_list[Square::D4], None);
+        assert_eq!(board.piece_list[Square::E4], None);
         let prev_state = board
             .history
             .get_last()
             .expect("history should have an entry");
-        assert_eq!(prev_state.captured_piece, Some(Pieces::PAWN));
+        assert_eq!(prev_state.captured_piece, Some(Piece::Pawn));
     }
 
     #[test]
@@ -457,14 +466,14 @@ mod tests {
         let mv = Move::new(Square::E4, Square::D5, MoveFlag::Capture as u8);
         board.make(mv);
 
-        assert_eq!(board.piece_list[Square::D5], Pieces::PAWN);
-        assert_eq!(board.piece_list[Square::E4], Pieces::NONE);
+        assert_eq!(board.piece_list[Square::D5], Some(Piece::Pawn));
+        assert_eq!(board.piece_list[Square::E4], None);
         assert_eq!(board.game_state.half_move_clock, 0);
         let prev_state = board
             .history
             .get_last()
             .expect("history should have an entry");
-        assert_eq!(prev_state.captured_piece, Some(Pieces::PAWN));
+        assert_eq!(prev_state.captured_piece, Some(Piece::Pawn));
     }
 
     #[test]
@@ -475,8 +484,8 @@ mod tests {
         let mv = Move::new(Square::F7, Square::F8, MoveFlag::QueenPromotion as u8);
         board.make(mv);
 
-        assert_eq!(board.piece_list[Square::F8], Pieces::QUEEN);
-        assert_eq!(board.piece_list[Square::F7], Pieces::NONE);
+        assert_eq!(board.piece_list[Square::F8], Some(Piece::Queen));
+        assert_eq!(board.piece_list[Square::F7], None);
     }
 
     #[test]
@@ -487,10 +496,10 @@ mod tests {
         let mv = Move::new(Square::E1, Square::G1, MoveFlag::KingSideCastle as u8);
         board.make(mv);
 
-        assert_eq!(board.piece_list[Square::G1], Pieces::KING);
-        assert_eq!(board.piece_list[Square::F1], Pieces::ROOK);
-        assert_eq!(board.piece_list[Square::E1], Pieces::NONE);
-        assert_eq!(board.piece_list[Square::H1], Pieces::NONE);
+        assert_eq!(board.piece_list[Square::G1], Some(Piece::King));
+        assert_eq!(board.piece_list[Square::F1], Some(Piece::Rook));
+        assert_eq!(board.piece_list[Square::E1], None);
+        assert_eq!(board.piece_list[Square::H1], None);
     }
 
     #[test]
@@ -501,10 +510,10 @@ mod tests {
         let mv = Move::new(Square::E8, Square::C8, MoveFlag::QueenSideCastle as u8);
         board.make(mv);
 
-        assert_eq!(board.piece_list[Square::C8], Pieces::KING);
-        assert_eq!(board.piece_list[Square::D8], Pieces::ROOK);
-        assert_eq!(board.piece_list[Square::E8], Pieces::NONE);
-        assert_eq!(board.piece_list[Square::A8], Pieces::NONE);
+        assert_eq!(board.piece_list[Square::C8], Some(Piece::King));
+        assert_eq!(board.piece_list[Square::D8], Some(Piece::Rook));
+        assert_eq!(board.piece_list[Square::E8], None);
+        assert_eq!(board.piece_list[Square::A8], None);
     }
 
     #[test]
@@ -742,13 +751,13 @@ mod tests {
         );
         board.make(mv);
 
-        assert_eq!(board.piece_list[Square::A8], Pieces::QUEEN);
-        assert_eq!(board.piece_list[Square::B7], Pieces::NONE);
+        assert_eq!(board.piece_list[Square::A8], Some(Piece::Queen));
+        assert_eq!(board.piece_list[Square::B7], None);
         let prev_state = board
             .history
             .get_last()
             .expect("history should have an entry");
-        assert_eq!(prev_state.captured_piece, Some(Pieces::ROOK));
+        assert_eq!(prev_state.captured_piece, Some(Piece::Rook));
     }
 
     #[test]
@@ -815,10 +824,10 @@ mod tests {
         // Black no longer has any pawn bit set on d5, and black's aggregate
         // side bitboard must not include d5 either.
         let d5_mask = crate::types::SQUARE_MASKS[Square::D5];
-        assert_eq!(board.bb_pieces[Side::Black][Pieces::PAWN] & d5_mask, 0);
+        assert_eq!(board.bb_pieces[Side::Black][Piece::Pawn] & d5_mask, 0);
         assert_eq!(board.bb_sides[Side::Black] & d5_mask, 0);
         // White's pawn bitboard must now include d5.
-        assert_ne!(board.bb_pieces[Side::White][Pieces::PAWN] & d5_mask, 0);
+        assert_ne!(board.bb_pieces[Side::White][Piece::Pawn] & d5_mask, 0);
         assert_ne!(board.bb_sides[Side::White] & d5_mask, 0);
     }
 }

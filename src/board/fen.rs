@@ -2,13 +2,11 @@ use crate::board::types::Side;
 use crate::{
     board::{
         Board,
-        types::{CastlingRight, FIFTY_MOVE_RULE, Files, MAX_GAME_MOVES, Pieces, Ranks},
+        types::{CastlingRight, FIFTY_MOVE_RULE, Files, MAX_GAME_MOVES, Ranks, Piece, Square},
     },
     types::{NumOf, SQUARE_MASKS},
 };
 use std::fmt::Display;
-
-use super::types::Square;
 
 type FenParseFunc = fn(board: &mut Board, part: &str) -> Result<(), FenError>;
 
@@ -89,51 +87,51 @@ pub fn fen_parse_pieces(board: &mut Board, part: &str) -> Result<(), FenError> {
             let mut is_piece_match = true;
             match c {
                 'k' => {
-                    board.bb_pieces[Side::Black][Pieces::KING] |= SQUARE_MASKS[square];
+                    board.bb_pieces[Side::Black][Piece::King] |= SQUARE_MASKS[square];
                     board.bb_sides[Side::Black] |= SQUARE_MASKS[square];
                 }
                 'q' => {
-                    board.bb_pieces[Side::Black][Pieces::QUEEN] |= SQUARE_MASKS[square];
+                    board.bb_pieces[Side::Black][Piece::Queen] |= SQUARE_MASKS[square];
                     board.bb_sides[Side::Black] |= SQUARE_MASKS[square];
                 }
                 'r' => {
-                    board.bb_pieces[Side::Black][Pieces::ROOK] |= SQUARE_MASKS[square];
+                    board.bb_pieces[Side::Black][Piece::Rook] |= SQUARE_MASKS[square];
                     board.bb_sides[Side::Black] |= SQUARE_MASKS[square];
                 }
                 'b' => {
-                    board.bb_pieces[Side::Black][Pieces::BISHOP] |= SQUARE_MASKS[square];
+                    board.bb_pieces[Side::Black][Piece::Bishop] |= SQUARE_MASKS[square];
                     board.bb_sides[Side::Black] |= SQUARE_MASKS[square];
                 }
                 'n' => {
-                    board.bb_pieces[Side::Black][Pieces::KNIGHT] |= SQUARE_MASKS[square];
+                    board.bb_pieces[Side::Black][Piece::Knight] |= SQUARE_MASKS[square];
                     board.bb_sides[Side::Black] |= SQUARE_MASKS[square];
                 }
                 'p' => {
-                    board.bb_pieces[Side::Black][Pieces::PAWN] |= SQUARE_MASKS[square];
+                    board.bb_pieces[Side::Black][Piece::Pawn] |= SQUARE_MASKS[square];
                     board.bb_sides[Side::Black] |= SQUARE_MASKS[square];
                 }
                 'K' => {
-                    board.bb_pieces[Side::White][Pieces::KING] |= SQUARE_MASKS[square];
+                    board.bb_pieces[Side::White][Piece::King] |= SQUARE_MASKS[square];
                     board.bb_sides[Side::White] |= SQUARE_MASKS[square];
                 }
                 'Q' => {
-                    board.bb_pieces[Side::White][Pieces::QUEEN] |= SQUARE_MASKS[square];
+                    board.bb_pieces[Side::White][Piece::Queen] |= SQUARE_MASKS[square];
                     board.bb_sides[Side::White] |= SQUARE_MASKS[square];
                 }
                 'R' => {
-                    board.bb_pieces[Side::White][Pieces::ROOK] |= SQUARE_MASKS[square];
+                    board.bb_pieces[Side::White][Piece::Rook] |= SQUARE_MASKS[square];
                     board.bb_sides[Side::White] |= SQUARE_MASKS[square];
                 }
                 'B' => {
-                    board.bb_pieces[Side::White][Pieces::BISHOP] |= SQUARE_MASKS[square];
+                    board.bb_pieces[Side::White][Piece::Bishop] |= SQUARE_MASKS[square];
                     board.bb_sides[Side::White] |= SQUARE_MASKS[square];
                 }
                 'N' => {
-                    board.bb_pieces[Side::White][Pieces::KNIGHT] |= SQUARE_MASKS[square];
+                    board.bb_pieces[Side::White][Piece::Knight] |= SQUARE_MASKS[square];
                     board.bb_sides[Side::White] |= SQUARE_MASKS[square];
                 }
                 'P' => {
-                    board.bb_pieces[Side::White][Pieces::PAWN] |= SQUARE_MASKS[square];
+                    board.bb_pieces[Side::White][Piece::Pawn] |= SQUARE_MASKS[square];
                     board.bb_sides[Side::White] |= SQUARE_MASKS[square];
                 }
                 '1'..='8' => {
@@ -249,7 +247,8 @@ pub fn fen_parse_full_move_counter(board: &mut Board, part: &str) -> Result<(), 
 
 #[cfg(test)]
 mod tests {
-    use crate::types::SQUARE_MASKS;
+    use crate::board::types::ByPiece;
+use crate::types::SQUARE_MASKS;
     use crate::{
         board::{
             fen::FEN_START_POSITION,
@@ -291,9 +290,9 @@ mod tests {
     #[test]
     fn test_fen_parse_pieces() {
         let mut test_board = Board {
-            bb_pieces: BySide::new([EMPTY_BITBOARD; NumOf::PIECE_TYPES]),
+            bb_pieces: BySide::new(ByPiece::new(EMPTY_BITBOARD)),
             bb_sides: BySide::new(EMPTY_BITBOARD),
-            piece_list: BySquare::new(Pieces::NONE),
+            piece_list: BySquare::new(None),
             game_state: GameState::new(),
             history: GameHistory::new(),
             zobrist_hashmap: Zobrist::new(None),
@@ -312,8 +311,9 @@ mod tests {
         let white_pieces = test_board.bb_pieces[Side::White];
         let black_pieces = test_board.bb_pieces[Side::Black];
         for (piece_type, (wp, bp)) in white_pieces.iter().zip(black_pieces.iter()).enumerate() {
+            let piece_type = Piece::from(piece_type);
             match piece_type {
-                Pieces::KING => {
+                Piece::King => {
                     let white_king_square = SquareCoord {
                         file: Files::E,
                         rank: Ranks::R1,
@@ -328,7 +328,7 @@ mod tests {
                     assert_eq!(*bp, SQUARE_MASKS[black_king_square]);
                 }
 
-                Pieces::QUEEN => {
+                Piece::Queen => {
                     let white_queen_square = SquareCoord {
                         file: Files::D,
                         rank: Ranks::R1,
@@ -342,7 +342,7 @@ mod tests {
                     assert_eq!(*wp, SQUARE_MASKS[white_queen_square]);
                     assert_eq!(*bp, SQUARE_MASKS[black_queen_square]);
                 }
-                Pieces::ROOK => {
+                Piece::Rook => {
                     let white_rook_squares: [Square; 2] = [Square::A1, Square::H1];
                     let white_rook_mask =
                         SQUARE_MASKS[white_rook_squares[0]] | SQUARE_MASKS[white_rook_squares[1]];
@@ -352,7 +352,7 @@ mod tests {
                     assert_eq!(*wp, white_rook_mask);
                     assert_eq!(*bp, black_rook_mask);
                 }
-                Pieces::BISHOP => {
+                Piece::Bishop => {
                     let white_bishop_squares: [Square; 2] = [Square::C1, Square::F1];
                     let white_bishop_mask = SQUARE_MASKS[white_bishop_squares[0]]
                         | SQUARE_MASKS[white_bishop_squares[1]];
@@ -362,7 +362,7 @@ mod tests {
                     assert_eq!(*wp, white_bishop_mask);
                     assert_eq!(*bp, black_bishop_mask);
                 }
-                Pieces::KNIGHT => {
+                Piece::Knight => {
                     let white_knight_squares: [Square; 2] = [Square::B1, Square::G1];
                     let white_knight_mask = SQUARE_MASKS[white_knight_squares[0]]
                         | SQUARE_MASKS[white_knight_squares[1]];
@@ -372,13 +372,12 @@ mod tests {
                     assert_eq!(*wp, white_knight_mask);
                     assert_eq!(*bp, black_knight_mask);
                 }
-                Pieces::PAWN => {
+                Piece::Pawn => {
                     let white_pawn_masks = ((1u64 << 16) - 1) & !((1u64 << 8) - 1);
                     let black_pawn_masks = (1u64 << 56) - 1 & !((1u64 << 48) - 1);
                     assert_eq!(*wp, white_pawn_masks);
                     assert_eq!(*bp, black_pawn_masks);
                 }
-                _ => {}
             }
         }
     }

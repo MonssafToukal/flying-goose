@@ -1,6 +1,6 @@
 use crate::types::NumOf;
 
-use super::types::{BySquare, CastlingState, Piece, Pieces, Side, Square};
+use super::types::{BySquare, CastlingState, Piece, Side, Square};
 use rand::{Rng, SeedableRng};
 use rand_pcg::Pcg64;
 
@@ -59,14 +59,14 @@ impl Zobrist {
         }
     }
     pub fn piece(&self, side: Side, piece_type: Piece, square: Square) -> ZobristKey {
-        debug_assert!((side as usize) < NumOf::SIDES, "Invalid side: {:?}", side);
-        debug_assert!(piece_type < Pieces::NONE, "Invalid piece: {:?}", piece_type);
+        // debug_assert!((side as usize) < NumOf::SIDES, "Invalid side: {:?}", side);
+        // debug_assert!(piece_type < Piece::None, "Invalid piece: {:?}", piece_type);
         debug_assert!(
             (square as usize) < NumOf::SQUARES,
             "Invalid square: {:?}",
             square
         );
-        let piece_index = piece_type + (side.u8() * 6) as usize;
+        let piece_index = (piece_type.u8() + (side.u8() * 6)) as usize;
 
         return self.pieces_hash[piece_index][square];
     }

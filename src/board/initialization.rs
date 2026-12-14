@@ -3,19 +3,19 @@ use crate::board::fen::{FEN_PARSE_FUNCS, FenError, fen_split_string};
 use crate::board::history::GameHistory;
 use crate::board::state::GameState;
 use crate::board::{
-    types::{Pieces, Side},
+    types::{Piece, Side},
     zobrist::{Zobrist, ZobristKey},
 };
-use crate::types::{BitBoard, EMPTY_BITBOARD, NumOf, SQUARE_MASKS};
+use crate::types::{BitBoard, EMPTY_BITBOARD};
 
-use super::types::{BySide, BySquare, Square};
+use super::types::{ByPiece, BySide, BySquare, Square};
 
 impl Board {
     fn new() -> Self {
         Board {
-            bb_pieces: BySide::new([EMPTY_BITBOARD; NumOf::PIECE_TYPES]),
+            bb_pieces: BySide::new(ByPiece::new(EMPTY_BITBOARD)),
             bb_sides: BySide::new(EMPTY_BITBOARD),
-            piece_list: BySquare::new(Pieces::NONE),
+            piece_list: BySquare::new(None),
             game_state: GameState::new(),
             history: GameHistory::new(),
             zobrist_hashmap: Zobrist::new(None),
@@ -47,6 +47,7 @@ impl Board {
         let white_bbs = self.bb_pieces[Side::White];
         let black_bbs = self.bb_pieces[Side::Black];
         for (piece_type, (w, b)) in white_bbs.iter().zip(black_bbs.iter()).enumerate() {
+            let piece_type = Piece::from(piece_type);
             let mut white_bitboard = *w;
             let mut black_bitboard = *b;
             while white_bitboard != 0 {
@@ -98,7 +99,7 @@ impl Board {
      * algorithm:
      * iterate over the squares count empty square until a piece is reached
      * match according the piece found with a char
-        */
+     */
     pub fn to_fen(&self) -> String {
         todo!()
         // let mut fen_string: String = String::new();

@@ -5,12 +5,7 @@ pub mod types;
 
 use crate::board::types::SquareCoord;
 use board::{
-    Board,
-    history::GameHistory,
-    piece_movement::{Move, MoveFlag},
-    state::GameState,
-    types::{BySide, BySquare, Pieces, Side, Square},
-    zobrist::Zobrist,
+    Board, history::GameHistory, piece_movement::{Move, MoveFlag}, state::GameState, types::{ByPiece, BySide, BySquare, Piece, Side, Square}, zobrist::Zobrist,
 };
 use movement::{
     MovementData, MovementDataInitError,
@@ -59,9 +54,9 @@ fn print_boards_side_by_side(labels: &[&str], boards: &[BitBoard]) {
 /// zero-arg constructor.
 fn empty_board() -> Board {
     Board {
-        bb_pieces: BySide::new([EMPTY_BITBOARD; NumOf::PIECE_TYPES]),
+        bb_pieces: BySide::new(ByPiece::new(EMPTY_BITBOARD)),
         bb_sides: BySide::new(EMPTY_BITBOARD),
-        piece_list: BySquare::new(Pieces::NONE),
+        piece_list: BySquare::new(None),
         game_state: GameState::new(),
         history: GameHistory::new(),
         zobrist_hashmap: Zobrist::new(None),
@@ -81,6 +76,7 @@ fn print_board_state(label: &str, board: &Board) {
     let mut white_all = EMPTY_BITBOARD;
     let mut black_all = EMPTY_BITBOARD;
     for piece in 0..NumOf::PIECE_TYPES {
+        let piece = Piece::from(piece);
         white_all |= board.bb_pieces[Side::White][piece];
         black_all |= board.bb_pieces[Side::Black][piece];
     }
@@ -106,7 +102,11 @@ fn main() -> Result<(), MovementDataInitError> {
     board.init();
     print_board_state("starting position", &board);
 
-    board.make(Move::new(Square::E2, Square::E4, MoveFlag::DoublePawnPush as u8));
+    board.make(Move::new(
+        Square::E2,
+        Square::E4,
+        MoveFlag::DoublePawnPush as u8,
+    ));
     print_board_state("after double pawn push", &board);
 
     Ok(())

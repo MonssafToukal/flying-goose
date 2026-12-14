@@ -1,5 +1,8 @@
+use core::slice;
 use std::{
-    array, fmt::Display, ops::{Index, IndexMut},
+    array,
+    fmt::Display,
+    ops::{Index, IndexMut},
 };
 
 use crate::types::NumOf;
@@ -10,8 +13,6 @@ pub const MAX_GAME_MOVES: u64 = 2048;
 // 50 full moves equates to 100 half moves
 pub const FIFTY_MOVE_RULE: u8 = 100;
 
-pub type Piece = usize;
-// pub type Square = SQ;
 pub type CastlingState = u8;
 
 #[repr(u8)]
@@ -121,6 +122,14 @@ where
     pub const fn init(values: [T; NumOf::SQUARES]) -> Self {
         Self(values)
     }
+
+    pub fn iter(&self) -> slice::Iter<'_, T> {
+        self.0.iter()
+    }
+
+    pub fn iter_mut(&mut self) -> slice::IterMut<'_, T> {
+        self.0.iter_mut()
+    }
 }
 
 impl<T> Index<Square> for BySquare<T> {
@@ -137,25 +146,71 @@ impl<T> IndexMut<Square> for BySquare<T> {
     }
 }
 
-impl<T> IntoIterator for BySquare<T> {
-    type Item = T;
-    type IntoIter = array::IntoIter<Self::Item, {NumOf::SQUARES}>;
-    fn into_iter(self) -> Self::IntoIter {
-        self.0.into_iter()
+#[derive(Copy, Clone, PartialEq, Eq, Ord, PartialOrd, Debug)]
+#[repr(u8)]
+pub enum Piece {
+    King,
+    Queen,
+    Rook,
+    Bishop,
+    Knight,
+    Pawn,
+}
+
+impl Piece {
+    #[inline(always)]
+    pub fn u8(&self) -> u8 {
+        *self as u8
     }
 }
 
-// TODO: convert into an enum at some point
-#[derive(Debug, PartialEq)]
-pub struct Pieces;
-impl Pieces {
-    pub const KING: Piece = 0;
-    pub const QUEEN: Piece = 1;
-    pub const ROOK: Piece = 2;
-    pub const BISHOP: Piece = 3;
-    pub const KNIGHT: Piece = 4;
-    pub const PAWN: Piece = 5;
-    pub const NONE: Piece = 6;
+impl From<usize> for Piece {
+    fn from(value: usize) -> Self {
+        match value {
+            0 => Piece::King,
+            1 => Piece::Queen,
+            2 => Piece::Rook,
+            3 => Piece::Bishop,
+            4 => Piece::Knight,
+            5 => Piece::Pawn,
+            _ => panic!(
+                "unable to  convert usize value {} to Piece enum variant",
+                value
+            ),
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy)]
+pub struct ByPiece<T>([T; NumOf::PIECE_TYPES]);
+impl<T> ByPiece<T>
+where
+    T: Copy,
+{
+    pub fn new(value: T) -> Self {
+        Self([value; NumOf::PIECE_TYPES])
+    }
+    pub fn iter(&self) -> slice::Iter<'_, T> {
+        self.0.iter()
+    }
+    pub fn iter_mut(&mut self) -> slice::IterMut<'_, T> {
+        self.0.iter_mut()
+    }
+}
+
+impl<T> Index<Piece> for ByPiece<T> {
+    type Output = T;
+
+    #[inline(always)]
+    fn index(&self, index: Piece) -> &Self::Output {
+        &self.0[index as usize]
+    }
+}
+impl<T> IndexMut<Piece> for ByPiece<T> {
+    #[inline(always)]
+    fn index_mut(&mut self, index: Piece) -> &mut Self::Output {
+        &mut self.0[index as usize]
+    }
 }
 
 #[derive(Debug, Clone, Copy)]
@@ -187,7 +242,7 @@ impl<T> IndexMut<Side> for BySide<T> {
 
 impl<T> IntoIterator for BySide<T> {
     type Item = T;
-    type IntoIter = array::IntoIter<Self::Item, {NumOf::SIDES}>;
+    type IntoIter = array::IntoIter<Self::Item, { NumOf::SIDES }>;
     fn into_iter(self) -> Self::IntoIter {
         self.0.into_iter()
     }

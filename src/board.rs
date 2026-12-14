@@ -9,19 +9,18 @@ pub mod types;
 pub mod zobrist;
 
 use crate::{
-    board::types::Piece,
-    types::{BitBoard, NumOf},
+    board::types::Piece, types::BitBoard,
 };
 use history::GameHistory;
 use state::GameState;
-use types::{BySide, BySquare};
+use types::{ByPiece, BySide, BySquare};
 use zobrist::Zobrist;
 
 #[derive(Debug, Clone)]
 pub struct Board {
-    pub bb_pieces: BySide<[BitBoard; NumOf::PIECE_TYPES]>,
+    pub bb_pieces: BySide<ByPiece<BitBoard>>,
     pub bb_sides: BySide<BitBoard>,
-    pub piece_list: BySquare<Piece>,
+    pub piece_list: BySquare<Option<Piece>>,
     pub game_state: GameState,
     pub history: GameHistory,
     pub zobrist_hashmap: Zobrist,
