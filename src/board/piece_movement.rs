@@ -275,7 +275,7 @@ impl MoveFlag {
             MoveFlag::BishopCapturePromotion => Some(Piece::Bishop),
             MoveFlag::RookCapturePromotion => Some(Piece::Rook),
             MoveFlag::QueenCapturePromotion => Some(Piece::Queen),
-            _ => None
+            _ => None,
         }
     }
 }

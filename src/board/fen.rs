@@ -2,7 +2,7 @@ use crate::board::types::Side;
 use crate::{
     board::{
         Board,
-        types::{CastlingRight, FIFTY_MOVE_RULE, Files, MAX_GAME_MOVES, Ranks, Piece, Square},
+        types::{CastlingRight, FIFTY_MOVE_RULE, Files, MAX_GAME_MOVES, Piece, Ranks, Square},
     },
     types::{NumOf, SQUARE_MASKS},
 };
@@ -248,7 +248,7 @@ pub fn fen_parse_full_move_counter(board: &mut Board, part: &str) -> Result<(), 
 #[cfg(test)]
 mod tests {
     use crate::board::types::ByPiece;
-use crate::types::SQUARE_MASKS;
+    use crate::types::SQUARE_MASKS;
     use crate::{
         board::{
             fen::FEN_START_POSITION,

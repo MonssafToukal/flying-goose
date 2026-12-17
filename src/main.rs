@@ -1,11 +1,17 @@
 #![allow(warnings)]
 pub mod board;
+pub mod move_gen;
 pub mod movement;
 pub mod types;
 
 use crate::board::types::SquareCoord;
 use board::{
-    Board, history::GameHistory, piece_movement::{Move, MoveFlag}, state::GameState, types::{ByPiece, BySide, BySquare, Piece, Side, Square}, zobrist::Zobrist,
+    Board,
+    history::GameHistory,
+    piece_movement::{Move, MoveFlag},
+    state::GameState,
+    types::{ByPiece, BySide, BySquare, Piece, Side, Square},
+    zobrist::Zobrist,
 };
 use movement::{
     MovementData, MovementDataInitError,

@@ -35,6 +35,7 @@ impl KingDirections {
 // The first cardinal direction mentioned is the one that takes 2 squares
 // e.g SouthEast => 2 squares down and one square right
 #[derive(Debug)]
+#[repr(u8)]
 pub enum KnightDirections {
     NorthEast,
     NorthWest,

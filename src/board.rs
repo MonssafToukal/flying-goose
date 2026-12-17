@@ -8,9 +8,7 @@ pub mod state;
 pub mod types;
 pub mod zobrist;
 
-use crate::{
-    board::types::Piece, types::BitBoard,
-};
+use crate::{board::types::Piece, types::BitBoard};
 use history::GameHistory;
 use state::GameState;
 use types::{ByPiece, BySide, BySquare};

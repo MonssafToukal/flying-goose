@@ -158,10 +158,19 @@ pub enum Piece {
 }
 
 impl Piece {
+    const ALL: [Self; NumOf::PIECE_TYPES] = [
+        Piece::King,
+        Piece::Queen,
+        Piece::Rook,
+        Piece::Bishop,
+        Piece::Knight,
+        Piece::Pawn,
+    ];
     #[inline(always)]
     pub fn u8(&self) -> u8 {
         *self as u8
     }
+
 }
 
 impl From<usize> for Piece {
