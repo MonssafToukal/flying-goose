@@ -10,8 +10,7 @@ use sliders::{
 };
 
 use crate::{
-    board::types::{BySide, Side},
-    types::EMPTY_BITBOARD,
+    board::types::{BySide, Piece, Side}, types::EMPTY_BITBOARD,
 };
 use crate::{
     board::types::{Square, SquareCoord},
@@ -42,7 +41,6 @@ pub struct MovementData {
     pub king_attacks: [BitBoard; NumOf::SQUARES],
     pub knight_attacks: [BitBoard; NumOf::SQUARES],
     pub pawn_attacks: BySide<[BitBoard; NumOf::SQUARES]>,
-    // pub pawn_attacks: [[BitBoard; NumOf::SQUARES]; NumOf::SIDES],
     pub rook_attacks: Vec<BitBoard>,
     pub bishop_attacks: Vec<BitBoard>,
 }
@@ -65,6 +63,31 @@ impl MovementData {
         self.init_rook_attacks()?;
         self.init_bishop_attacks()?;
         Ok(())
+    }
+
+    pub fn get_attack_bb(&self, piece: Piece, side: Side, square: Square, occupancy: BitBoard) -> BitBoard {
+        let attack_bb = match piece {
+            Piece::King => {
+                self.king_attacks[square.usize()]
+            },
+            Piece::Knight => {
+                self.knight_attacks[square.usize()]
+            },
+            Piece::Pawn => {
+                self.pawn_attacks[side][square.usize()]
+            }
+            Piece::Queen | Piece::Rook | Piece::Bishop => {
+                let rook_attack = self.rook_attacks[ROOK_MAGICS[square.usize()].get_index(occupancy)];
+                let bishop_attack = self.bishop_attacks[BISHOP_MAGICS[square.usize()].get_index(occupancy)];
+                match piece {
+                    Piece::Queen => rook_attack | bishop_attack,
+                    Piece::Rook => rook_attack,
+                    Piece::Bishop => bishop_attack,
+                    _ => panic!("expected to match a slider piece and got something else"),
+                }
+            },
+        };
+        attack_bb
     }
 }
 
@@ -97,9 +120,9 @@ impl MovementData {
             let blocker_mask = magic_entry.blocker_mask;
             for blocker_subset in get_all_blockers_subsets(blocker_mask) {
                 let eligible_rook_moves = ROOK_SLIDER.get_moves(square_coord, blocker_subset);
-                let magic_index = magic_entry.get_magic_index(blocker_subset);
+                let magic_index = magic_entry.get_index(blocker_subset);
                 let rook_attack_slot =
-                    &mut self.rook_attacks[magic_index + magic_entry.offset as usize];
+                    &mut self.rook_attacks[magic_index as usize];
                 if *rook_attack_slot != EMPTY_BITBOARD && *rook_attack_slot != eligible_rook_moves {
                     return Err(MovementDataInitError::RookAttackCollisionError);
                 }

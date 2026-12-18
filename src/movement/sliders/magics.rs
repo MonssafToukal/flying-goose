@@ -62,8 +62,17 @@ impl MagicEntry {
         }
     }
 
+    // This function is used to generate the magics and should not compute the offset
     #[inline(always)]
     pub fn get_magic_index(&self, occupancy: BitBoard) -> usize {
         ((occupancy | self.inverse_blocker_mask).wrapping_mul(self.number) >> self.shift) as usize
+    }
+}
+
+impl MagicEntry {
+    // This function is to get the index required for the final lookup inside the slider table
+    #[inline(always)]
+    pub fn get_index(&self, occupancy: BitBoard) -> usize {
+        self.get_magic_index(occupancy) + self.offset as usize
     }
 }
